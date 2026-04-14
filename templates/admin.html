@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Admin - Kelola Data Kos{% endblock %}
+
+{% block content %}
+<section class="content-section">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="section-header mb-0">
+                <h2><i class="bi bi-gear-fill me-2"></i>Panel Admin — Kelola Data Kos</h2>
+                <p>Tambah, edit, dan hapus data lokasi kos beserta koordinat spasial</p>
+            </div>
+            <button class="btn-gradient" onclick="showAddModal()" id="btnAddKos">
+                <i class="bi bi-plus-lg"></i> Tambah Kos
+            </button>
+        </div>
+
+        <!-- Data Table -->
+        <div class="glass-card-static" style="overflow-x: auto;">
+            <table class="table-glass" id="adminTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nama Kos</th>
+                        <th>Kampus</th>
+                        <th>Kota</th>
+                        <th>Koordinat</th>
+                        <th>Harga</th>
+                        <th>Jarak (km)</th>
+                        <th>Fasilitas</th>
+                        <th>Keamanan</th>
+                        <th>WiFi / AC / Parkir</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                    <tr>
+                        <td colspan="11" class="text-center text-secondary py-4">
+                            <div class="spinner-border spinner-border-sm me-2"></div>Memuat...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- Add/Edit Modal -->
+<div class="modal fade modal-glass" id="kosModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">
+                    <i class="bi bi-house-add me-2"></i>Tambah Kos Baru
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="kosForm">
+                    <input type="hidden" id="kosId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-house me-1"></i>Nama Kos *</label>
+                            <input type="text" class="form-control form-control-glass" id="fNama" required placeholder="Nama kos">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-geo me-1"></i>Alamat</label>
+                            <input type="text" class="form-control form-control-glass" id="fAlamat" placeholder="Jl. ...">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-mortarboard me-1"></i>Kampus *</label>
+                            <select class="form-control form-control-glass" id="fKampus" required>
+                                <option value="">Pilih Kampus</option>
+                                <option value="UI">Universitas Indonesia (UI)</option>
+                                <option value="ITB">Institut Teknologi Bandung (ITB)</option>
+                                <option value="UGM">Universitas Gadjah Mada (UGM)</option>
+                                <option value="IPB">Institut Pertanian Bogor (IPB)</option>
+                                <option value="ITS">Institut Teknologi Sepuluh Nopember (ITS)</option>
+                                <option value="UNAIR">Universitas Airlangga (UNAIR)</option>
+                                <option value="UNDIP">Universitas Diponegoro (UNDIP)</option>
+                                <option value="UNPAD">Universitas Padjadjaran (UNPAD)</option>
+                                <option value="UB">Universitas Brawijaya (UB)</option>
+                                <option value="UNHAS">Universitas Hasanuddin (UNHAS)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-pin-map me-1"></i>Kota *</label>
+                            <input type="text" class="form-control form-control-glass" id="fKota" required placeholder="Surabaya">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-map me-1"></i>Kelurahan</label>
+                            <input type="text" class="form-control form-control-glass" id="fKelurahan" placeholder="Kelurahan">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-map me-1"></i>Kecamatan</label>
+                            <input type="text" class="form-control form-control-glass" id="fKecamatan" placeholder="Kecamatan">
+                        </div>
+
+                        <div class="col-12">
+                            <hr style="border-color: var(--border-glass);">
+                            <p class="text-secondary mb-2" style="font-size: 0.85rem;">
+                                <i class="bi bi-pin-map-fill me-1" style="color: var(--accent-cyan);"></i>
+                                <strong>Data Spasial</strong> — Koordinat bisa diambil dari Google Maps
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-arrows-vertical me-1"></i>Latitude *</label>
+                            <input type="number" step="any" class="form-control form-control-glass" id="fLatitude" required placeholder="-7.2756">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-arrows me-1"></i>Longitude *</label>
+                            <input type="number" step="any" class="form-control form-control-glass" id="fLongitude" required placeholder="112.7942">
+                        </div>
+
+                        <div class="col-12">
+                            <hr style="border-color: var(--border-glass);">
+                            <p class="text-secondary mb-2" style="font-size: 0.85rem;">
+                                <i class="bi bi-clipboard-data me-1" style="color: var(--accent-orange);"></i>
+                                <strong>Kriteria Penilaian</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-cash-coin me-1"></i>Harga Sewa/Bulan (Rp) *</label>
+                            <input type="number" class="form-control form-control-glass" id="fHarga" required placeholder="1000000">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-geo-alt me-1"></i>Jarak dari Kampus (km) *</label>
+                            <input type="number" step="0.1" class="form-control form-control-glass" id="fJarak" required placeholder="1.5">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-star me-1"></i>Skor Fasilitas (1-10) *</label>
+                            <input type="number" min="1" max="10" class="form-control form-control-glass" id="fFasilitas" required placeholder="7">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-glass"><i class="bi bi-shield-check me-1"></i>Skor Keamanan (1-5) *</label>
+                            <input type="number" min="1" max="5" class="form-control form-control-glass" id="fKeamanan" required placeholder="4">
+                        </div>
+
+                        <div class="col-12">
+                            <hr style="border-color: var(--border-glass);">
+                            <p class="text-secondary mb-2" style="font-size: 0.85rem;">
+                                <i class="bi bi-wifi me-1" style="color: var(--accent-green);"></i>
+                                <strong>Fasilitas Tersedia</strong>
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="fWifi">
+                                <label class="form-check-label text-secondary" for="fWifi"><i class="bi bi-wifi me-1"></i>WiFi</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="fAc">
+                                <label class="form-check-label text-secondary" for="fAc"><i class="bi bi-snow me-1"></i>AC</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="fParkir">
+                                <label class="form-check-label text-secondary" for="fParkir"><i class="bi bi-car-front me-1"></i>Parkir</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-glass" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg"></i> Batal
+                </button>
+                <button type="button" class="btn-gradient" onclick="saveKos()" id="btnSave">
+                    <i class="bi bi-check-lg"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade modal-glass" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+                <h5 style="font-weight: 700;">Hapus Kos?</h5>
+                <p class="text-secondary" id="deleteMsg">Apakah Anda yakin ingin menghapus kos ini?</p>
+                <input type="hidden" id="deleteId">
+                <div class="d-flex gap-2 justify-content-center mt-3">
+                    <button class="btn-glass" data-bs-dismiss="modal">Batal</button>
+                    <button class="btn-gradient" style="background: var(--gradient-warm);" onclick="confirmDelete()">
+                        <i class="bi bi-trash"></i> Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let kosModal, deleteModal;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        kosModal = new bootstrap.Modal(document.getElementById('kosModal'));
+        deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        loadAdminData();
+    });
+
+    async function loadAdminData() {
+        try {
+            const res = await fetch('/api/kos');
+            const data = await res.json();
+            if (data.status === 'success') renderAdminTable(data.data);
+        } catch (err) {
+            showToast('Gagal memuat data', 'error');
+        }
+    }
+
+    function renderAdminTable(kosList) {
+        const tbody = document.getElementById('adminTableBody');
+        tbody.innerHTML = '';
+
+        kosList.forEach(kos => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">${kos.id}</span></td>
+                <td>
+                    <strong>${kos.nama}</strong>
+                    <small class="d-block text-secondary">${kos.alamat || '-'}</small>
+                </td>
+                <td><span style="color: var(--accent-cyan); font-weight: 600;">${kos.kampus || '-'}</span></td>
+                <td style="color: var(--text-secondary);">${kos.kota || '-'}</td>
+                <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent-cyan);">
+                    ${kos.latitude.toFixed(4)},<br>${kos.longitude.toFixed(4)}
+                </td>
+                <td>${formatRupiah(kos.harga_sewa)}</td>
+                <td>${kos.jarak_kampus}</td>
+                <td>${kos.fasilitas_score}/10</td>
+                <td>${kos.keamanan_score}/5</td>
+                <td>
+                    ${kos.wifi ? '✅' : '❌'} /
+                    ${kos.ac ? '✅' : '❌'} /
+                    ${kos.parkir ? '✅' : '❌'}
+                </td>
+                <td>
+                    <div class="d-flex gap-1">
+                        <button class="btn-sm-icon success" onclick="editKos(${kos.id})" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn-sm-icon danger" onclick="showDeleteModal(${kos.id}, '${kos.nama}')" title="Hapus">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function showAddModal() {
+        document.getElementById('modalTitle').innerHTML = '<i class="bi bi-house-add me-2"></i>Tambah Kos Baru';
+        document.getElementById('kosForm').reset();
+        document.getElementById('kosId').value = '';
+        kosModal.show();
+    }
+
+    async function editKos(id) {
+        try {
+            const res = await fetch(`/api/kos/${id}`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                const kos = data.data;
+                document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil-square me-2"></i>Edit Kos';
+                document.getElementById('kosId').value = kos.id;
+                document.getElementById('fNama').value = kos.nama;
+                document.getElementById('fAlamat').value = kos.alamat || '';
+                document.getElementById('fKampus').value = kos.kampus || '';
+                document.getElementById('fKota').value = kos.kota || '';
+                document.getElementById('fKelurahan').value = kos.kelurahan || '';
+                document.getElementById('fKecamatan').value = kos.kecamatan || '';
+                document.getElementById('fLatitude').value = kos.latitude;
+                document.getElementById('fLongitude').value = kos.longitude;
+                document.getElementById('fHarga').value = kos.harga_sewa;
+                document.getElementById('fJarak').value = kos.jarak_kampus;
+                document.getElementById('fFasilitas').value = kos.fasilitas_score;
+                document.getElementById('fKeamanan').value = kos.keamanan_score;
+                document.getElementById('fWifi').checked = !!kos.wifi;
+                document.getElementById('fAc').checked = !!kos.ac;
+                document.getElementById('fParkir').checked = !!kos.parkir;
+                kosModal.show();
+            }
+        } catch (err) {
+            showToast('Gagal memuat data kos', 'error');
+        }
+    }
+
+    async function saveKos() {
+        const id = document.getElementById('kosId').value;
+        const payload = {
+            nama: document.getElementById('fNama').value,
+            alamat: document.getElementById('fAlamat').value,
+            kampus: document.getElementById('fKampus').value,
+            kota: document.getElementById('fKota').value,
+            kelurahan: document.getElementById('fKelurahan').value,
+            kecamatan: document.getElementById('fKecamatan').value,
+            latitude: parseFloat(document.getElementById('fLatitude').value),
+            longitude: parseFloat(document.getElementById('fLongitude').value),
+            harga_sewa: parseInt(document.getElementById('fHarga').value),
+            jarak_kampus: parseFloat(document.getElementById('fJarak').value),
+            fasilitas_score: parseInt(document.getElementById('fFasilitas').value),
+            keamanan_score: parseInt(document.getElementById('fKeamanan').value),
+            wifi: document.getElementById('fWifi').checked ? 1 : 0,
+            ac: document.getElementById('fAc').checked ? 1 : 0,
+            parkir: document.getElementById('fParkir').checked ? 1 : 0
+        };
+
+        if (!payload.nama || !payload.latitude || !payload.longitude || !payload.harga_sewa) {
+            showToast('Mohon isi semua field yang wajib (*)', 'error');
+            return;
+        }
+
+        try {
+            const url = id ? `/api/kos/${id}` : '/api/kos';
+            const method = id ? 'PUT' : 'POST';
+            const res = await fetch(url, {
+                method, headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                showToast(id ? 'Kos berhasil diperbarui' : 'Kos berhasil ditambahkan', 'success');
+                kosModal.hide();
+                loadAdminData();
+            } else {
+                showToast(data.message || 'Gagal menyimpan', 'error');
+            }
+        } catch (err) {
+            showToast('Error: ' + err.message, 'error');
+        }
+    }
+
+    function showDeleteModal(id, nama) {
+        document.getElementById('deleteId').value = id;
+        document.getElementById('deleteMsg').textContent = `Hapus "${nama}" dari database?`;
+        deleteModal.show();
+    }
+
+    async function confirmDelete() {
+        const id = document.getElementById('deleteId').value;
+        try {
+            const res = await fetch(`/api/kos/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.status === 'success') {
+                showToast('Kos berhasil dihapus', 'success');
+                deleteModal.hide();
+                loadAdminData();
+            } else {
+                showToast(data.message || 'Gagal menghapus', 'error');
+            }
+        } catch (err) {
+            showToast('Error: ' + err.message, 'error');
+        }
+    }
+
+    function formatRupiah(num) {
+        return 'Rp ' + new Intl.NumberFormat('id-ID').format(num);
+    }
+</script>
+{% endblock %}

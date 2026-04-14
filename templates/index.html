@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero-section" style="position: relative; z-index: 10;">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <div class="hero-badge">
+                    <span class="pulse-dot"></span>
+                    Web GIS + Machine Learning
+                </div>
+                <h1 class="hero-title">
+                    Temukan <span class="gradient-text">Kos Terbaik</span><br>
+                    untuk Mahasiswa
+                </h1>
+                <p class="hero-subtitle">
+                    Sistem Pendukung Keputusan berbasis Web GIS menggunakan metode
+                    <strong>SAW (Simple Additive Weighting)</strong> dengan data kos
+                    di sekitar <strong>10 kampus di Yogyakarta</strong>.
+                </p>
+
+                <!-- SEARCH KAMPUS -->
+                <div class="campus-search-box" id="campusSearchBox">
+                    <label class="search-label">
+                        <i class="bi bi-mortarboard-fill me-1"></i>
+                        Cari Universitas Tujuan
+                    </label>
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <div class="search-input-wrapper" style="flex: 1; min-width: 260px;">
+                            <i class="bi bi-search search-icon-abs"></i>
+                            <input type="text" class="search-input" id="campusSearchInput"
+                                placeholder="Ketik nama kampus, kode, atau kota..." autocomplete="off">
+                            <div class="search-results" id="searchResults" style="display:none;"></div>
+                        </div>
+                        <button class="btn-gradient" onclick="searchCampus()" id="btnSearchCampus">
+                            <i class="bi bi-geo-alt-fill"></i> Cari Kos
+                        </button>
+                    </div>
+                    <div id="selectedCampusInfo" class="selected-campus-info" style="display:none;"></div>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block text-end">
+                <div style="font-size: 8rem; opacity: 0.15; line-height: 1;">🏠🗺️</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats -->
+<section class="content-section" style="padding-top: 0;">
+    <div class="container">
+        <div class="row g-3 mb-4" id="statsRow">
+            <div class="col-6 col-lg-3 fade-in-up">
+                <div class="stat-card blue">
+                    <div class="stat-icon"><i class="bi bi-house-heart-fill"></i></div>
+                    <div class="stat-value" id="totalKos">—</div>
+                    <div class="stat-label">Total Kos</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 fade-in-up">
+                <div class="stat-card purple">
+                    <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+                    <div class="stat-value" id="avgHarga">—</div>
+                    <div class="stat-label">Rata-rata Harga</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 fade-in-up">
+                <div class="stat-card cyan">
+                    <div class="stat-icon"><i class="bi bi-pin-map-fill"></i></div>
+                    <div class="stat-value" id="avgJarak">—</div>
+                    <div class="stat-label">Rata-rata Jarak</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 fade-in-up">
+                <div class="stat-card green">
+                    <div class="stat-icon"><i class="bi bi-star-fill"></i></div>
+                    <div class="stat-value" id="bestKos">—</div>
+                    <div class="stat-label">Kos Terbaik (ML)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Map -->
+<section class="content-section" id="peta-section" style="padding-top: 0;">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="section-header mb-0">
+                <h2><i class="bi bi-globe-americas me-2"></i>Peta Interaktif Lokasi Kos</h2>
+                <p id="mapDescription">Pilih universitas di atas untuk melihat kos di sekitar kampus</p>
+            </div>
+            <button class="btn-glass" onclick="resetFilter()" id="btnResetFilter" style="display:none;">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+        </div>
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="map-overlay">
+                <div class="map-legend" id="mapLegend">
+                    <h6><i class="bi bi-palette me-1"></i> Klasifikasi ML</h6>
+                    <div class="legend-item"><span class="legend-color" style="background:#006400;"></span>Sangat Sesuai
+                    </div>
+                    <div class="legend-item"><span class="legend-color" style="background:#90EE90;"></span>Sesuai</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#FFD700;"></span>Cukup Sesuai
+                    </div>
+                    <div class="legend-item"><span class="legend-color" style="background:#FFA500;"></span>Kurang Sesuai
+                    </div>
+                    <div class="legend-item"><span class="legend-color" style="background:#FF0000;"></span>Tidak Sesuai
+                    </div>
+                    <hr style="border-color:rgba(0,0,0,0.1);margin:0.5rem 0;">
+                    <div class="legend-item"><span class="legend-color" style="background:#2563eb;"></span>Lokasi Kampus
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Data Table -->
+<section class="content-section">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="section-header mb-0">
+                <h2><i class="bi bi-table me-2"></i>Data Kos <span id="tableFilterLabel"></span></h2>
+                <p id="tableDescription">Pilih kampus untuk melihat data kos</p>
+            </div>
+            <div id="tableFilterBadge" style="display:none;">
+                <span class="badge-glass badge-sesuai" style="font-size:0.9rem;padding:0.4rem 0.8rem;">
+                    <i class="bi bi-funnel-fill me-1"></i><span id="filterBadgeText"></span>
+                </span>
+            </div>
+        </div>
+        <div class="glass-card-static" style="overflow-x:auto;">
+            <table class="table-glass" id="kosTable">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Kos</th>
+                        <th>Kampus</th>
+                        <th>Kota</th>
+                        <th>Harga/Bulan</th>
+                        <th>Jarak</th>
+                        <th>Fasilitas</th>
+                        <th>Keamanan</th>
+                        <th>Klasifikasi ML</th>
+                    </tr>
+                </thead>
+                <tbody id="kosTableBody">
+                    <tr>
+                        <td colspan="9" class="text-center text-secondary py-4">
+                            <i class="bi bi-search" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>
+                            Silakan cari kampus terlebih dahulu
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Quotes added to avoid VSCode static JS linting errors with Jinja2 curly braces
+    const MAP_CENTER = [parseFloat('{{ map_center_lat }}'), parseFloat('{{ map_center_lng }}')];
+    const MAP_ZOOM = parseInt('{{ map_zoom }}', 10);
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+    let selectedCampus = null;
+    let allKampusList = [];
+    let currentKosList = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        initMap([]);
+
+        // Pre-load kampus list for search
+        try {
+            const res = await fetch('/api/kampus');
+            const data = await res.json();
+            if (data.status === 'success') allKampusList = data.data;
+        } catch (e) { console.error(e); }
+
+        // Setup search input events
+        const input = document.getElementById('campusSearchInput');
+        input.addEventListener('input', debounce(onSearchInput, 200));
+        input.addEventListener('focus', () => { if (input.value.length >= 1) onSearchInput(); });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-input-wrapper')) {
+                // Short delay to allow onclick inside dropdown to fire first
+                setTimeout(() => {
+                    document.getElementById('searchResults').style.display = 'none';
+                }, 150);
+            }
+        });
+    });
+
+    function debounce(fn, ms) {
+        let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+
+    function onSearchInput() {
+        const q = document.getElementById('campusSearchInput').value.trim().toLowerCase();
+        const resultsDiv = document.getElementById('searchResults');
+
+        if (q.length < 1) { resultsDiv.style.display = 'none'; return; }
+
+        const matches = allKampusList.filter(k =>
+            k.nama.toLowerCase().includes(q) ||
+            k.kode.toLowerCase().includes(q) ||
+            k.kota.toLowerCase().includes(q)
+        ).slice(0, 15);
+
+        if (matches.length === 0) {
+            resultsDiv.innerHTML = '<div class="search-result-item no-result">Tidak ditemukan</div>';
+        } else {
+            resultsDiv.innerHTML = matches.map(k => `
+                <div class="search-result-item" onclick="selectCampus('${k.kode}', '${k.nama}', '${k.kota}', ${k.lat}, ${k.lng})">
+                    <div class="search-result-name">🎓 ${k.nama}</div>
+                    <div class="search-result-meta">${k.kode} · ${k.kota}</div>
+                </div>
+            `).join('');
+        }
+        resultsDiv.style.display = 'block';
+    }
+
+    function selectCampus(kode, nama, kota, lat, lng) {
+        selectedCampus = { kode, nama, kota, lat, lng };
+        document.getElementById('campusSearchInput').value = `${nama} (${kode})`;
+        document.getElementById('searchResults').style.display = 'none';
+        searchCampus();
+    }
+
+    async function searchCampus() {
+        if (!selectedCampus) {
+            showToast('Pilih kampus dari daftar pencarian', 'error');
+            return;
+        }
+
+        const { kode, nama, kota, lat, lng } = selectedCampus;
+
+        // Save to sessionStorage for input/result pages
+        sessionStorage.setItem('selectedCampus', JSON.stringify(selectedCampus));
+        
+        // CLEAR OLD SAW RESULT to prevent mismatched maps in Result Page
+        sessionStorage.removeItem('sawResult');
+        sessionStorage.removeItem('sawWeights');
+
+        try {
+            const res = await fetch(`/api/kos?lat=${lat}&lng=${lng}`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                currentKosList = data.data;
+                filterMapByCampus(lat, lng, nama, kode, currentKosList);
+                updateStats(currentKosList);
+                renderTable(currentKosList);
+
+                document.getElementById('mapDescription').innerHTML =
+                    `Menampilkan <strong>${currentKosList.length} kos</strong> di sekitar <strong>${nama}</strong>, ${kota}`;
+                document.getElementById('tableFilterLabel').textContent = `di Sekitar ${kode}`;
+                document.getElementById('tableDescription').textContent = `${nama} — ${kota}`;
+                document.getElementById('btnResetFilter').style.display = 'inline-flex';
+                document.getElementById('tableFilterBadge').style.display = 'block';
+                document.getElementById('filterBadgeText').textContent = `${kode} · ${currentKosList.length} kos`;
+
+                const infoDiv = document.getElementById('selectedCampusInfo');
+                infoDiv.style.display = 'flex';
+                infoDiv.innerHTML = `<div class="campus-info-card">
+                    <span class="campus-info-icon">🎓</span>
+                    <div><strong>${nama}</strong>
+                    <span class="campus-info-meta">${kota} · ${currentKosList.length} kos tersedia</span></div>
+                </div>`;
+
+                document.getElementById('peta-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                showToast(`Menampilkan kos di sekitar ${kode} — ${kota}`, 'success');
+            }
+        } catch (e) { showToast('Error: ' + e.message, 'error'); }
+    }
+
+    function resetFilter() {
+        selectedCampus = null;
+        currentKosList = [];
+        document.getElementById('campusSearchInput').value = '';
+        document.getElementById('btnResetFilter').style.display = 'none';
+        document.getElementById('tableFilterBadge').style.display = 'none';
+        document.getElementById('selectedCampusInfo').style.display = 'none';
+        resetMapView();
+        document.getElementById('totalKos').textContent = '—';
+        document.getElementById('avgHarga').textContent = '—';
+        document.getElementById('avgJarak').textContent = '—';
+        document.getElementById('bestKos').textContent = '—';
+        document.getElementById('mapDescription').textContent = 'Pilih universitas di atas untuk melihat kos di sekitar kampus';
+        document.getElementById('tableFilterLabel').textContent = '';
+        document.getElementById('tableDescription').textContent = 'Pilih kampus untuk melihat data kos';
+        document.getElementById('kosTableBody').innerHTML =
+            '<tr><td colspan="9" class="text-center text-secondary py-4"><i class="bi bi-search" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>Silakan cari kampus terlebih dahulu</td></tr>';
+        showToast('Filter direset', 'info');
+    }
+
+    function updateStats(kosList) {
+        document.getElementById('totalKos').textContent = kosList.length;
+        if (kosList.length > 0) {
+            const avgH = kosList.reduce((s, k) => s + k.harga_sewa, 0) / kosList.length;
+            document.getElementById('avgHarga').textContent = formatRupiah(avgH).replace('Rp ', 'Rp').substring(0, 10);
+            const avgJ = kosList.reduce((s, k) => s + k.jarak_kampus, 0) / kosList.length;
+            document.getElementById('avgJarak').textContent = avgJ.toFixed(1) + ' km';
+            document.getElementById('bestKos').textContent = kosList.filter(k => k.ml_class && k.ml_class.class <= 2).length;
+        }
+    }
+
+    function renderTable(kosList) {
+        const tbody = document.getElementById('kosTableBody');
+        tbody.innerHTML = '';
+        if (!kosList.length) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-4"><i class="bi bi-inbox" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>Tidak ada data</td></tr>';
+            return;
+        }
+        kosList.forEach((kos, i) => {
+            const ml = kos.ml_class || {};
+            const bc = getBadgeClass(ml.class);
+            const fac = [];
+            fac.push(kos.wifi ? '<span class="badge-facility active"><i class="bi bi-wifi"></i> WiFi</span>' : '<span class="badge-facility inactive"><i class="bi bi-wifi-off"></i> WiFi</span>');
+            fac.push(kos.ac ? '<span class="badge-facility active"><i class="bi bi-snow"></i> AC</span>' : '<span class="badge-facility inactive"><i class="bi bi-snow"></i> AC</span>');
+            fac.push(kos.parkir ? '<span class="badge-facility active"><i class="bi bi-car-front"></i> Parkir</span>' : '<span class="badge-facility inactive"><i class="bi bi-car-front"></i> Parkir</span>');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${i + 1}</td>
+                <td><strong>${kos.nama}</strong><small class="d-block text-secondary">${kos.alamat || '-'}</small></td>
+                <td><span style="color:var(--accent-cyan);font-weight:600;">${kos.kampus || '-'}</span></td>
+                <td style="color:var(--text-secondary);">${kos.kota || '-'}</td>
+                <td><strong>${formatRupiah(kos.harga_sewa)}</strong></td>
+                <td>${kos.jarak_kampus} km</td>
+                <td><div class="d-flex gap-1 flex-wrap">${fac.join('')}</div><small class="text-secondary">Skor: ${kos.fasilitas_score}/10</small></td>
+                <td>${'★'.repeat(kos.keamanan_score)}${'☆'.repeat(5 - kos.keamanan_score)}<small class="d-block text-secondary">${kos.keamanan_score}/5</small></td>
+                <td><span class="badge-glass ${bc}"><span style="width:8px;height:8px;border-radius:50%;background:${ml.color || '#808080'};"></span>${ml.label || 'N/A'}</span></td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function getBadgeClass(c) { return { 1: 'badge-sangat-sesuai', 2: 'badge-sesuai', 3: 'badge-cukup', 4: 'badge-kurang', 5: 'badge-tidak-sesuai' }[c] || ''; }
+    function formatRupiah(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(n); }
+</script>
+{% endblock %}

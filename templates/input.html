@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+{% block title %}Input Preferensi Bobot{% endblock %}
+
+{% block content %}
+<section class="content-section">
+    <div class="container">
+        <!-- Process Steps -->
+        <div class="process-steps">
+            <div class="process-step active">
+                <i class="bi bi-1-circle-fill"></i> Interaction
+            </div>
+            <span class="process-arrow"><i class="bi bi-arrow-right"></i></span>
+            <div class="process-step">
+                <i class="bi bi-2-circle"></i> Analyzation
+            </div>
+            <span class="process-arrow"><i class="bi bi-arrow-right"></i></span>
+            <div class="process-step">
+                <i class="bi bi-3-circle"></i> Classification
+            </div>
+            <span class="process-arrow"><i class="bi bi-arrow-right"></i></span>
+            <div class="process-step">
+                <i class="bi bi-4-circle"></i> Calculation
+            </div>
+        </div>
+
+        <div class="section-header">
+            <h2><i class="bi bi-sliders me-2"></i>Input Preferensi Bobot Kriteria</h2>
+            <p>Tentukan prioritas Anda untuk setiap kriteria penilaian kos. Total bobot harus = 100%</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <form id="sawForm">
+                    <!-- Harga Sewa -->
+                    <div class="weight-group" id="wg-harga">
+                        <div class="weight-header">
+                            <div>
+                                <span class="weight-name"><i class="bi bi-cash-coin me-2"></i>Harga Sewa per Bulan</span>
+                                <span class="weight-type cost ms-2">COST</span>
+                            </div>
+                            <span class="weight-value" id="val-harga">30%</span>
+                        </div>
+                        <input type="range" class="range-slider" id="slider-harga"
+                               min="0" max="100" value="30" step="5"
+                               oninput="updateWeight('harga', this.value)">
+                        <small class="text-secondary mt-1 d-block">
+                            <i class="bi bi-info-circle me-1"></i>Semakin murah → semakin baik (Cost)
+                        </small>
+                    </div>
+
+                    <!-- Jarak Kampus -->
+                    <div class="weight-group" id="wg-jarak">
+                        <div class="weight-header">
+                            <div>
+                                <span class="weight-name"><i class="bi bi-geo-alt me-2"></i>Jarak dari Kampus</span>
+                                <span class="weight-type cost ms-2">COST</span>
+                            </div>
+                            <span class="weight-value" id="val-jarak">30%</span>
+                        </div>
+                        <input type="range" class="range-slider" id="slider-jarak"
+                               min="0" max="100" value="30" step="5"
+                               oninput="updateWeight('jarak', this.value)">
+                        <small class="text-secondary mt-1 d-block">
+                            <i class="bi bi-info-circle me-1"></i>Semakin dekat → semakin baik (Cost)
+                        </small>
+                    </div>
+
+                    <!-- Fasilitas -->
+                    <div class="weight-group" id="wg-fasilitas">
+                        <div class="weight-header">
+                            <div>
+                                <span class="weight-name"><i class="bi bi-wifi me-2"></i>Kelengkapan Fasilitas</span>
+                                <span class="weight-type benefit ms-2">BENEFIT</span>
+                            </div>
+                            <span class="weight-value" id="val-fasilitas">25%</span>
+                        </div>
+                        <input type="range" class="range-slider" id="slider-fasilitas"
+                               min="0" max="100" value="25" step="5"
+                               oninput="updateWeight('fasilitas', this.value)">
+                        <small class="text-secondary mt-1 d-block">
+                            <i class="bi bi-info-circle me-1"></i>WiFi, AC, Parkir — semakin lengkap → semakin baik (Benefit)
+                        </small>
+                    </div>
+
+                    <!-- Keamanan -->
+                    <div class="weight-group" id="wg-keamanan">
+                        <div class="weight-header">
+                            <div>
+                                <span class="weight-name"><i class="bi bi-shield-check me-2"></i>Keamanan Lingkungan</span>
+                                <span class="weight-type benefit ms-2">BENEFIT</span>
+                            </div>
+                            <span class="weight-value" id="val-keamanan">15%</span>
+                        </div>
+                        <input type="range" class="range-slider" id="slider-keamanan"
+                               min="0" max="100" value="15" step="5"
+                               oninput="updateWeight('keamanan', this.value)">
+                        <small class="text-secondary mt-1 d-block">
+                            <i class="bi bi-info-circle me-1"></i>Skala 1-5 — semakin aman → semakin baik (Benefit)
+                        </small>
+                    </div>
+
+                    <!-- Total Weight Bar -->
+                    <div class="total-weight-bar" id="totalWeightBar">
+                        <span style="font-weight: 600; font-size: 0.9rem;">Total Bobot</span>
+                        <div class="progress-outer">
+                            <div class="progress-inner valid" id="weightProgress" style="width: 100%;"></div>
+                        </div>
+                        <span class="weight-value" id="totalWeightValue" style="font-size: 1rem;">100%</span>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn-gradient flex-fill" id="btnCalculate" disabled>
+                            <i class="bi bi-calculator-fill"></i> Hitung SAW
+                        </button>
+                        <button type="button" class="btn-glass" onclick="resetWeights()" id="btnReset">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Side Info -->
+            <div class="col-lg-5">
+                <div class="glass-card-static mb-3">
+                    <h5 style="font-weight: 700; margin-bottom: 1rem;">
+                        <i class="bi bi-lightbulb me-2" style="color: var(--accent-orange);"></i>Panduan
+                    </h5>
+                    <div class="mb-3">
+                        <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.7;">
+                            Atur bobot sesuai prioritas Anda. Kriteria dengan bobot lebih tinggi
+                            akan lebih berpengaruh dalam perankingan.
+                        </p>
+                    </div>
+                    <div class="mb-2" style="font-size: 0.85rem;">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-secondary"><span class="weight-type cost">COST</span> Harga Sewa</span>
+                            <span>Semakin murah = semakin baik</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-secondary"><span class="weight-type cost">COST</span> Jarak</span>
+                            <span>Semakin dekat = semakin baik</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-secondary"><span class="weight-type benefit">BENEFIT</span> Fasilitas</span>
+                            <span>Semakin lengkap = semakin baik</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-secondary"><span class="weight-type benefit">BENEFIT</span> Keamanan</span>
+                            <span>Semakin aman = semakin baik</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card-static">
+                    <h5 style="font-weight: 700; margin-bottom: 1rem;">
+                        <i class="bi bi-gear me-2" style="color: var(--accent-cyan);"></i>Formula SAW
+                    </h5>
+                    <div style="background: rgba(0,0,0,0.3); border-radius: var(--radius-sm); padding: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">
+                        <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.5rem;">Vi = Σ (Wj × rij)</p>
+                        <p class="text-secondary mb-1">Dimana:</p>
+                        <p class="text-secondary mb-0" style="font-size: 0.8rem;">
+                            Vi = Nilai preferensi<br>
+                            Wj = Bobot kriteria<br>
+                            rij = Nilai ternormalisasi<br><br>
+                            <span style="color: var(--accent-green);">Benefit:</span> rij = xij / max(xij)<br>
+                            <span style="color: var(--accent-red);">Cost:</span> rij = min(xij) / xij
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const weights = { harga: 30, jarak: 30, fasilitas: 25, keamanan: 15 };
+
+    // Show selected campus info
+    const campusData = sessionStorage.getItem('selectedCampus');
+    if (campusData) {
+        const campus = JSON.parse(campusData);
+        const infoHtml = `
+            <div class="glass-card-static mb-3" style="border-left:3px solid var(--accent-blue);">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:1.5rem;">🎓</span>
+                    <div>
+                        <strong style="color:var(--accent-cyan);">${campus.nama}</strong>
+                        <small class="d-block text-secondary">${campus.kode} · ${campus.kota} — Perhitungan SAW akan dilakukan untuk kos di kampus ini</small>
+                    </div>
+                </div>
+            </div>`;
+        document.getElementById('sawForm').insertAdjacentHTML('beforebegin', infoHtml);
+    } else {
+        const warnHtml = `
+            <div class="glass-card-static mb-3" style="border-left:3px solid var(--accent-orange);">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:1.5rem;">⚠️</span>
+                    <div>
+                        <strong>Belum memilih kampus</strong>
+                        <small class="d-block text-secondary">Perhitungan akan menggunakan semua data kos. <a href="/" style="color:var(--accent-cyan);">Pilih kampus dulu →</a></small>
+                    </div>
+                </div>
+            </div>`;
+        document.getElementById('sawForm').insertAdjacentHTML('beforebegin', warnHtml);
+    }
+
+    function updateWeight(changedKey, value) {
+        let newVal = parseInt(value);
+        let oldVal = weights[changedKey];
+        let diff = newVal - oldVal;
+        
+        if (diff === 0) return;
+        
+        weights[changedKey] = newVal;
+        document.getElementById(`val-${changedKey}`).textContent = newVal + '%';
+
+        // Auto balance the other 3 sliders
+        let others = Object.keys(weights).filter(k => k !== changedKey);
+        
+        // Simple distribution: subtract diff from others proportionally or equally
+        let remainingToDistribute = -diff;
+        
+        // Keep iterating until all diff is distributed, or we can't distribute anymore (hit 0/100 bounds)
+        let maxIters = 10;
+        while (remainingToDistribute !== 0 && maxIters > 0) {
+            let activeOthers = others.filter(k => remainingToDistribute > 0 ? weights[k] < 100 : weights[k] > 0);
+            if (activeOthers.length === 0) break;
+            
+            let step = remainingToDistribute > 0 ? 1 : -1;
+            for (let k of activeOthers) {
+                if (remainingToDistribute === 0) break;
+                weights[k] += step;
+                remainingToDistribute -= step;
+            }
+            maxIters--;
+        }
+
+        // Update DOM for others
+        others.forEach(k => {
+            document.getElementById(`slider-${k}`).value = weights[k];
+            document.getElementById(`val-${k}`).textContent = weights[k] + '%';
+        });
+
+        // Ensure we visually show 100%
+        updateTotal();
+    }
+
+    function updateTotal() {
+        const total = Object.values(weights).reduce((a, b) => a + b, 0);
+        document.getElementById('totalWeightValue').textContent = total + '%';
+
+        const progress = document.getElementById('weightProgress');
+        progress.style.width = Math.min(total, 100) + '%';
+
+        const btn = document.getElementById('btnCalculate');
+        if (total === 100) {
+            progress.className = 'progress-inner valid';
+            document.getElementById('totalWeightValue').style.color = 'var(--accent-green)';
+            btn.disabled = false;
+        } else {
+            progress.className = 'progress-inner invalid';
+            document.getElementById('totalWeightValue').style.color = 'var(--accent-red)';
+            btn.disabled = true;
+        }
+    }
+
+    function resetWeights() {
+        weights.harga = 30; weights.jarak = 30; weights.fasilitas = 25; weights.keamanan = 15;
+        document.getElementById('slider-harga').value = 30;
+        document.getElementById('slider-jarak').value = 30;
+        document.getElementById('slider-fasilitas').value = 25;
+        document.getElementById('slider-keamanan').value = 15;
+        ['harga','jarak','fasilitas','keamanan'].forEach(k => {
+            document.getElementById(`val-${k}`).textContent = weights[k] + '%';
+        });
+        updateTotal();
+    }
+
+    document.getElementById('sawForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const total = weights.harga + weights.jarak + weights.fasilitas + weights.keamanan;
+        if (total !== 100) {
+            showToast('Total bobot harus 100%!', 'error');
+            return;
+        }
+
+        showSpinner();
+
+        try {
+            const payload = {
+                harga_sewa: weights.harga / 100,
+                jarak_kampus: weights.jarak / 100,
+                fasilitas: weights.fasilitas / 100,
+                keamanan: weights.keamanan / 100
+            };
+
+            // Include kampus filter if selected
+            const campusStr = sessionStorage.getItem('selectedCampus');
+            if (campusStr) {
+                const campus = JSON.parse(campusStr);
+                payload.lat = campus.lat;
+                payload.lng = campus.lng;
+            }
+
+            const res = await fetch('/api/saw/calculate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                sessionStorage.setItem('sawResult', JSON.stringify(data.result));
+                sessionStorage.setItem('sawWeights', JSON.stringify(weights));
+                showToast('Perhitungan SAW berhasil!', 'success');
+
+                setTimeout(() => {
+                    window.location.href = '/result';
+                }, 800);
+            } else {
+                showToast(data.message || 'Gagal menghitung SAW', 'error');
+            }
+        } catch (err) {
+            showToast('Error: ' + err.message, 'error');
+        } finally {
+            hideSpinner();
+        }
+    });
+
+    updateTotal();
+</script>
+{% endblock %}
